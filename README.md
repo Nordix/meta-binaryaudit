@@ -70,11 +70,29 @@ Set `ABI_CHECK_SKIP = "1"` in a recipe to skip it.
 
 ## CI / command-line usage
 
-To enable abicheck for a single build without modifying `local.conf`, use the
-`-R` flag to read the provided conf fragment:
+The layer provides two configuration fragments, listed by
+`bitbake-config-build list-fragments`:
+
+- `binary-audit-layer/abicheck`: adds `abicheck` to `INHERIT` and
+  `nativesdk-libabigail` to the SDK
+- `binary-audit-layer/abicheck-errors`: moves `abi-changed` from `WARN_QA` to
+  `ERROR_QA`
+
+To enable abicheck persistently:
 
 ```bash
-bitbake -R /path/to/meta-binaryaudit/conf/abicheck-enable.conf <target>
+bitbake-config-build enable-fragment binary-audit-layer/abicheck
+```
+
+`bitbake-config-build` requires bitbake 2.12 or later (walnascar and newer). On
+scarthgap, the fragment files are plain configuration files and can still be
+used with `bitbake -R` as shown below.
+
+To enable it for a single build without modifying `local.conf`, use the
+`-R` flag to read the fragment file directly:
+
+```bash
+bitbake -R /path/to/meta-binaryaudit/conf/fragments/abicheck.conf <target>
 ```
 
 To set the reference baseline from the environment, the variable has to be
@@ -83,21 +101,22 @@ allowed through first:
 ```bash
 export BB_ENV_PASSTHROUGH_ADDITIONS="$BB_ENV_PASSTHROUGH_ADDITIONS BINARY_AUDIT_REFERENCE_BASEDIR"
 BINARY_AUDIT_REFERENCE_BASEDIR=/path/to/buildhistory.baseline \
-bitbake -R /path/to/meta-binaryaudit/conf/abicheck-enable.conf <target>
+bitbake -R /path/to/meta-binaryaudit/conf/fragments/abicheck.conf <target>
 ```
 
 To make ABI changes build errors (e.g. in a gating CI job), add a second
 fragment:
 
 ```bash
-bitbake -R /path/to/meta-binaryaudit/conf/abicheck-enable.conf \
-        -R /path/to/meta-binaryaudit/conf/abicheck-errors.conf <target>
+bitbake -R /path/to/meta-binaryaudit/conf/fragments/abicheck.conf \
+        -R /path/to/meta-binaryaudit/conf/fragments/abicheck-errors.conf <target>
 ```
 
-The two conf fragments are:
-- `conf/abicheck-enable.conf`: adds `abicheck` to `INHERIT` and
-  `nativesdk-libabigail` to the SDK
-- `conf/abicheck-errors.conf`: moves `abi-changed` from `WARN_QA` to `ERROR_QA`
+Or persistently, using `bitbake-config-build`:
+
+```bash
+bitbake-config-build enable-fragment binary-audit-layer/abicheck binary-audit-layer/abicheck-errors
+```
 
 ## Comparing builds outside bitbake
 
